@@ -23,10 +23,11 @@ The repository includes an automated GitHub Actions workflow:
 
 The workflow builds a **debug APK**, not a signed production release. The generated Android project is created during the workflow and is not committed to the repository.
 
-## Important limitations
+## Current limitations and release readiness
 - The APK workflow has been added but its first run still needs to complete successfully before an installable APK can be confirmed.
 - Google Drive OAuth, folder picker and automatic background synchronisation are not implemented yet.
-- JSON export currently backs up inspection records only; photo blobs need a separate full backup/restore implementation.
+- Full JSON backup/restore includes inspection records, original photographs and annotation layers.
+- Excel-compatible CSV export, print-to-PDF reporting and SVG route schematic export are available.
 - Browser storage can be cleared by the user, browser cleanup, or Android storage management. Do not rely on this build as the sole copy of operational survey data.
 - Service-worker caching does not itself guarantee that the app's local data is synchronised or backed up.
 
@@ -36,8 +37,8 @@ Serve the repository over HTTPS or localhost (service workers do not run from `f
 ## Storage and privacy
 Application source code is in this GitHub repository. Inspection photos and annotations are stored locally in the browser's IndexedDB database on the device. The application does not send photographs or inspection data to GitHub. No Google Drive upload occurs until a separately configured Drive integration is added.
 
-## Planned next
-1. Full photo-and-record export/restore.
-2. Google OAuth with a user-selected Drive folder, resumable background uploads over Wi-Fi or mobile data, duplicate prevention, retry and restore.
-3. Native camera/gallery integration and signed APK.
-4. Database migrations, authentication, PDF reporting, core-level inventory, topology diagrams and automated tests.
+## Remaining release requirements
+1. Google Drive OAuth, folder selection and automatic background synchronisation require the customer's Google Cloud OAuth client ID, authorised origins/redirect configuration and consent-screen setup. No credentials are embedded in this repository.
+2. The PDF report uses the Android/browser print dialog. The topology export is a route-register schematic, not a scale floor plan or CAD drawing.
+3. Core-level inventory is engineer-entered and does not automatically certify continuity or optical performance.
+4. This remains a debug APK. A signed production APK requires a release signing key and secure secret configuration.
