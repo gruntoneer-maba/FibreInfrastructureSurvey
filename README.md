@@ -1,20 +1,32 @@
 # Fibre Infrastructure Survey
 
-Mobile-first, offline-first survey application for Units 3, 9, 12A, 12B and 12C.
+Mobile-first, offline-first application for surveying fibre infrastructure across Units 3, 9, 12A, 12B and 12C.
 
-## Planned capabilities
-- Customer-friendly fibre labels: Single Mode (SM), Multi Mode (OM), OS1/OS2 and OM1–OM5.
-- Cabinet, cable, core, connector, termination, route and test registers.
-- Photograph capture, annotation and association with survey records.
-- Primary/secondary physical path assessment and fault register.
-- Offline-first local records, export/import backups, and installable PWA.
-- Capacitor Android packaging and Google Drive OAuth/background sync are subsequent milestones.
+## Current development build
+- Responsive web/PWA interface.
+- Inspection forms covering site details, fibre specifications, connectors, termination, redundancy, testing, defects and recommendations.
+- Customer-readable fibre labels: Single Mode (SM) and Multi Mode (OM), with OS1/OS2 and OM1–OM5 grades.
+- Local inspection records in browser storage.
+- Local photo storage in IndexedDB, separate from GitHub.
+- Photo library: open a saved photo, add/edit freehand marks, arrows and labels, then save annotations separately from the original.
+- Export annotated image and JSON inspection-record backup.
+- Service-worker app shell for repeat visits while offline after the app has been loaded online.
 
-## Development status
-The repository is being scaffolded. Until durable attachment storage, Google Drive synchronisation, authentication and restore testing are implemented, treat this as a development build and export backups regularly.
+## Important limitations
+- This is a development build, not a production-ready APK.
+- Google Drive OAuth, folder picker and automatic background synchronisation are not implemented yet.
+- JSON export currently backs up inspection records only; photo blobs need a separate full backup/restore implementation.
+- Browser storage can be cleared by the user, browser cleanup, or Android storage management. Do not rely on this build as the sole copy of operational survey data.
+- Service-worker caching does not itself guarantee that the app's local data is synchronised or backed up.
 
-## Run locally
-Serve the repository root over HTTP, for example: `python -m http.server 8080`, then open `http://localhost:8080`.
+## Run
+Serve the repository over HTTPS or localhost (service workers do not run from file://). For a quick local test: `python -m http.server 8080`, then open `http://localhost:8080`.
 
-## Data security
-This repository is currently **public**. Change it to **Private** before committing customer site details, photographs, network diagrams, credentials or other sensitive operational information.
+## Storage and privacy
+Application source code is in this GitHub repository. Inspection photos and annotations are stored locally in the browser's IndexedDB database on the device. The application does not send photographs or inspection data to GitHub. No Google Drive upload occurs until a separately configured Drive integration is added.
+
+## Planned next
+1. Full photo-and-record export/restore.
+2. Google OAuth with a user-selected Drive folder, resumable background uploads over Wi-Fi or mobile data, duplicate prevention, retry and restore.
+3. Capacitor Android wrapper, native camera/gallery integration and signed APK.
+4. Database migrations, authentication, PDF reporting, core-level inventory, topology diagrams and automated tests.
