@@ -134,13 +134,10 @@ public class MainActivity extends BridgeActivity {
                     .putString(PREF_URI, uri.toString())
                     .putString(PREF_NAME, name)
                     .apply();
-            JSONObject result = new JSONObject();
-            result.put("uri", uri.toString());
-            result.put("name", name);
-            String json = JSONObject.quote(result.toString());
+            final String selectedName = name;
             getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(
                     "window.onDriveFolderChosen && window.onDriveFolderChosen("
-                            + JSONObject.quote(uri.toString()) + "," + JSONObject.quote(name) + ");",
+                            + JSONObject.quote(uri.toString()) + "," + JSONObject.quote(selectedName) + ");",
                     null));
         } catch (Exception ignored) {
             getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(
