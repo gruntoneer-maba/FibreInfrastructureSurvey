@@ -11,7 +11,7 @@ on:
       - 'sw.js'
       - 'package.json'
       - 'capacitor.config.json'
-      - 'scripts/**'
+      - 'scripts/**'\n      - 'android/**'
       - '.github/workflows/android-apk.yml'
 jobs:
   build-debug-apk:
