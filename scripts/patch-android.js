@@ -1,0 +1,10 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const pkg='com/gruntoneer/fibresurvey';
+const target=path.join(root,'android','app','src','main','java',pkg,'MainActivity.java');
+const source=path.join(root,'native','android','MainActivity.java');
+if(!fs.existsSync(source))throw new Error('Native folder picker source is missing: '+source);
+fs.mkdirSync(path.dirname(target),{recursive:true});
+fs.copyFileSync(source,target);
+console.log('Installed Android Storage Access Framework folder picker bridge.');
