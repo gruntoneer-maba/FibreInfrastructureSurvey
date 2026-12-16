@@ -25,7 +25,7 @@ The workflow builds a **debug APK**, not a signed production release. The genera
 
 ## Current limitations and release readiness
 - The APK workflow has been added but its first run still needs to complete successfully before an installable APK can be confirmed.
-- Google Drive OAuth, folder picker and automatic background synchronisation are not implemented yet.
+- Android uses the system Storage Access Framework folder picker. If the Google Drive app exposes Drive locations to Android's picker, choose the required Drive folder there. No OAuth client is used by this app. Backups are manual JSON files, not continuous background synchronisation.
 - Full JSON backup/restore includes inspection records, original photographs and annotation layers.
 - Excel-compatible CSV export, print-to-PDF reporting and SVG route schematic export are available.
 - Browser storage can be cleared by the user, browser cleanup, or Android storage management. Do not rely on this build as the sole copy of operational survey data.
