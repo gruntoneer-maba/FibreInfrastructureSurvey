@@ -9,6 +9,7 @@ Mobile-first, offline-first application for surveying fibre infrastructure acros
 - Inspection records stored locally in browser storage.
 - Original photographs stored locally in IndexedDB, separate from GitHub.
 - Photo library: open a saved photo, add/edit freehand marks, arrows and labels, then save annotations separately from the original.
+- Building plans: upload PDF, JPEG, PNG or WebP plans. PDF.js is bundled locally for offline rendering; open a PDF, switch between pages and draw cable routes, cabinets, arrows and labels directly over each rendered page. Per-page annotation layers are saved in IndexedDB and included in full backups. Export the currently annotated page as an image; the original PDF is preserved unchanged.
 - Export annotated image and JSON inspection-record backup.
 - Service-worker app shell for repeat visits while offline after the app has been loaded online.
 - Capacitor configuration and GitHub Actions workflow to build a debug APK artifact.
