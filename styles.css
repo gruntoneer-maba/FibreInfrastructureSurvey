@@ -81,3 +81,11 @@ footer{padding:23px 10px calc(10px + env(safe-area-inset-bottom,0px));color:#819
 .pdf-page-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #dce6ef;border-radius:12px;background:#f5f8fb}.pdf-page-controls[hidden]{display:none}.pdf-page-controls label{flex:1;min-width:130px;margin:0}.pdf-page-controls span{padding:10px 4px;color:#526b82;font-size:12px;font-weight:700}
 
 .field-help{display:block;margin:1px 0 5px;color:#718397;font-size:11px;font-weight:450;line-height:1.45}.grid label:has(.field-help){align-self:start}.field-help::before{content:'ⓘ ';color:#2878b5;font-weight:800}
+
+/* Live pictogram examples beneath dropdowns, sized for touch screens. */
+.select-example{display:flex;align-items:center;gap:9px;min-height:43px;margin:0 0 7px;padding:6px 9px;border:1px solid #e2eaf2;border-radius:9px;background:#f7fafd;color:#3d5870}
+.select-example-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:8px;background:#e8f1f9;color:#175d91;font-size:19px;font-weight:750}
+.select-example-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.select-example-copy b{overflow:hidden;color:#36536d;font-size:11px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+.select-example-copy small{color:#8191a1;font-size:9px;font-weight:450;line-height:1.3}
+@media(min-width:1100px){.select-example{min-height:39px}.select-example-copy small{font-size:9px}}
