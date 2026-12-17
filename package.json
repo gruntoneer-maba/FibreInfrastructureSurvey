@@ -11,7 +11,8 @@
   "dependencies": {
     "@capacitor/android": "latest",
     "@capacitor/core": "latest",
-    "pdfjs-dist": "4.10.38"
+    "pdfjs-dist": "4.10.38",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@capacitor/cli": "latest"
