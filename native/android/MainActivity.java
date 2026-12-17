@@ -19,6 +19,9 @@ import java.io.OutputStream;
 
 public class MainActivity extends BridgeActivity {
     private static final int REQUEST_BACKUP_FOLDER = 7402;
+    private static final int REQUEST_SAVE_FILE = 7403;
+    private byte[] pendingFileBytes;
+    private String pendingFileMime = "application/octet-stream";
     private static final String PREFS = "fibre_survey_backup";
     private static final String PREF_URI = "tree_uri";
     private static final String PREF_NAME = "tree_name";
@@ -40,6 +43,25 @@ public class MainActivity extends BridgeActivity {
                         | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
                 startActivityForResult(intent, REQUEST_BACKUP_FOLDER);
             });
+        }
+
+        @JavascriptInterface
+        public String saveFile(String fileName, String mimeType, String base64) {
+            try {
+                pendingFileBytes = Base64.decode(base64, Base64.DEFAULT);
+                pendingFileMime = mimeType == null ? "application/octet-stream" : mimeType;
+                runOnUiThread(() -> {
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType(pendingFileMime);
+                    intent.putExtra(Intent.EXTRA_TITLE, fileName);
+                    startActivityForResult(intent, REQUEST_SAVE_FILE);
+                });
+                return "PENDING";
+            } catch (Exception e) {
+                pendingFileBytes = null;
+                return "ERROR: " + (e.getMessage() == null ? "Could not prepare file" : e.getMessage());
+            }
         }
 
         @JavascriptInterface
@@ -109,6 +131,31 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SAVE_FILE) {
+            try {
+                if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+                    pendingFileBytes = null;
+                    getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(
+                            "window.onNativeFileSaved && window.onNativeFileSaved(false,'Save cancelled');", null));
+                    return;
+                }
+                Uri target = data.getData();
+                try (OutputStream out = getContentResolver().openOutputStream(target, "w")) {
+                    if (out == null) throw new IllegalStateException("Could not open selected destination");
+                    out.write(pendingFileBytes);
+                    out.flush();
+                }
+                pendingFileBytes = null;
+                getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(
+                        "window.onNativeFileSaved && window.onNativeFileSaved(true,'File saved');", null));
+            } catch (Exception e) {
+                pendingFileBytes = null;
+                final String message = e.getMessage() == null ? "File save failed" : e.getMessage();
+                getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(
+                        "window.onNativeFileSaved && window.onNativeFileSaved(false," + JSONObject.quote(message) + ");", null));
+            }
+            return;
+        }
         if (requestCode != REQUEST_BACKUP_FOLDER || resultCode != Activity.RESULT_OK || data == null) return;
         Uri uri = data.getData();
         if (uri == null) return;
