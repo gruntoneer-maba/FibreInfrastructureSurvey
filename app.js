@@ -28,7 +28,7 @@ function openPlanPdf(p){const url=URL.createObjectURL(p.blob),w=window.open(url,
 $('savePlans').addEventListener('click',()=>saveSelectedPlans().catch(e=>alert('Plan upload failed: '+e.message)));
 
 $('savePhotos').addEventListener('click',async()=>{const files=[...$('photoInput').files];if(!files.length){alert('Choose or take at least one photograph first.');return}const unit=$('photoUnit').value,caption=$('photoCaption').value.trim();for(const f of files){if(!f.type.startsWith('image/'))continue;await putPhoto({id:id(),unit,caption:caption||f.name,filename:f.name,mimeType:f.type,blob:f,annotations:[],createdAt:new Date().toISOString(),syncStatus:'local-only'})} $('photoInput').value='';$('photoCaption').value='';await refreshPhotos();alert(files.length+' photograph(s) saved locally on this device. They have not been uploaded to GitHub or Google Drive.')});
-const canvas=$('canvas'),ctx=canvas.getContext('2d');
+const canvas=$('canvas');let ctx=canvas.getContext('2d');
 let pdfjsPromise=null;
 function getPdfJs(){if(!pdfjsPromise)pdfjsPromise=import('./vendor/pdf.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='./vendor/pdf.worker.min.mjs';return m});return pdfjsPromise}
 async function renderPdfPage(pageNumber){if(!pdfDocument)return;const page=await pdfDocument.getPage(pageNumber),base=page.getViewport({scale:1}),scale=Math.min(1.8,1800/Math.max(base.width,base.height)),viewport=page.getViewport({scale}),temp=document.createElement('canvas');temp.width=Math.ceil(viewport.width);temp.height=Math.ceil(viewport.height);await page.render({canvasContext:temp.getContext('2d'),viewport}).promise;await loadSource(await new Promise(resolve=>temp.toBlob(resolve,'image/png')));$('pdfPageInfo').textContent='Page '+pageNumber+' of '+pdfPageCount}
@@ -55,11 +55,40 @@ canvas.addEventListener('pointermove',e=>{if(!isDrawing||!activeStroke)return;co
 function finishStroke(){if(!isDrawing)return;isDrawing=false;if(activeStroke){if(activeStroke.type==='line'){activeStroke.a=snapPoint(activeStroke.a);activeStroke.b=snapPoint(activeStroke.b);if(Math.hypot(activeStroke.b.x-activeStroke.a.x,activeStroke.b.y-activeStroke.a.y)>4)annotations.push(activeStroke)}else annotations.push(activeStroke)}activeStroke=null;redraw()}
 canvas.addEventListener('pointerup',finishStroke);canvas.addEventListener('pointercancel',finishStroke);
 async function openEditor(pid){const p=await getPhoto(pid);if(!p)return;currentPhoto=p;currentPlan=null;annotations=structuredClone(p.annotations||[]);$('editorTitle').textContent=p.unit+' · '+(p.caption||p.filename);await loadSource(p.blob);$('photoEditor').showModal()}
-async function openPlanEditor(pid){const p=await getPlan(pid);if(!p)return;currentPhoto=null;currentPlan=p;pdfDocument=null;$('pdfPageControls').hidden=p.mimeType!=='application/pdf';$('editorTitle').textContent=p.unit+' · BUILDING PLAN · '+(p.name||p.filename);if(p.mimeType==='application/pdf'){const pdfjs=await getPdfJs();pdfDocument=await pdfjs.getDocument({data:new Uint8Array(await p.blob.arrayBuffer())}).promise;pdfPageCount=pdfDocument.numPages;pdfPageNumber=1;const select=$('pdfPageSelect');select.replaceChildren();for(let i=1;i<=pdfPageCount;i++){const o=document.createElement('option');o.value=String(i);o.textContent='Page '+i;select.append(o)}currentPlan.annotationsByPage=currentPlan.annotationsByPage||{};annotations=structuredClone(currentPlan.annotationsByPage['1']||[]);await renderPdfPage(1);$('pdfPrev').disabled=true;$('pdfNext').disabled=pdfPageCount<=1}else{annotations=structuredClone(p.annotations||[]);await loadSource(p.blob)}$('photoEditor').showModal()}
+async function openPlanEditor(pid){const p=await getPlan(pid);if(!p)return;currentPhoto=null;currentPlan=p;pdfDocument=null;$('pdfPageControls').hidden=p.mimeType!=='application/pdf';$('exportFlattenedPdf').hidden=p.mimeType!=='application/pdf';$('editorTitle').textContent=p.unit+' · BUILDING PLAN · '+(p.name||p.filename);if(p.mimeType==='application/pdf'){const pdfjs=await getPdfJs();pdfDocument=await pdfjs.getDocument({data:new Uint8Array(await p.blob.arrayBuffer())}).promise;pdfPageCount=pdfDocument.numPages;pdfPageNumber=1;const select=$('pdfPageSelect');select.replaceChildren();for(let i=1;i<=pdfPageCount;i++){const o=document.createElement('option');o.value=String(i);o.textContent='Page '+i;select.append(o)}currentPlan.annotationsByPage=currentPlan.annotationsByPage||{};annotations=structuredClone(currentPlan.annotationsByPage['1']||[]);await renderPdfPage(1);$('pdfPrev').disabled=true;$('pdfNext').disabled=pdfPageCount<=1}else{annotations=structuredClone(p.annotations||[]);await loadSource(p.blob)}$('photoEditor').showModal()}
 $('closeEditor').addEventListener('click',()=>$('photoEditor').close());
 $('undo').addEventListener('click',()=>{annotations.pop();redraw()});
 $('clear').addEventListener('click',()=>{if(confirm('Remove all annotations from this photograph?')){annotations=[];redraw()}});
 $('saveAnnotations').addEventListener('click',async()=>{if(currentPlan){if(pdfDocument){currentPlan.annotationsByPage=currentPlan.annotationsByPage||{};currentPlan.annotationsByPage[String(pdfPageNumber)]=annotations;currentPlan.annotations=Object.values(currentPlan.annotationsByPage).flat()}else currentPlan.annotations=annotations;currentPlan.updatedAt=new Date().toISOString();await putPlan(currentPlan);$('photoEditor').close();await refreshPlans();alert(pdfDocument?'PDF page annotations saved locally. Switch pages to annotate other pages; the original PDF remains unchanged.':'Building plan annotations saved. The original plan file remains unchanged.');return}if(!currentPhoto)return;currentPhoto.annotations=annotations;currentPhoto.updatedAt=new Date().toISOString();currentPhoto.syncStatus='local-only';await putPhoto(currentPhoto);$('photoEditor').close();await refreshPhotos();alert('Annotations saved. The original photograph remains unchanged.')});
+async function exportFlattenedPdf(){
+ if(!currentPlan||!pdfDocument)return;
+ const btn=$('exportFlattenedPdf'),originalText=btn.textContent;
+ try{
+  btn.disabled=true;btn.textContent='Preparing PDF…';
+  currentPlan.annotationsByPage=currentPlan.annotationsByPage||{};
+  currentPlan.annotationsByPage[String(pdfPageNumber)]=annotations;
+  const PDF=window.PDFLib;if(!PDF?.PDFDocument)throw new Error('PDF export library is not available. Reinstall the latest app build.');
+  const output=await PDF.PDFDocument.create();
+  for(let n=1;n<=pdfPageCount;n++){
+   btn.textContent='Flattening page '+n+' of '+pdfPageCount+'…';
+   const page=await pdfDocument.getPage(n),base=page.getViewport({scale:1});
+   const editorScale=Math.min(1.8,1800/Math.max(base.width,base.height));
+   const editorW=Math.ceil(base.width*editorScale),editorH=Math.ceil(base.height*editorScale);
+   const scale=Math.min(3,2400/Math.max(base.width,base.height)),viewport=page.getViewport({scale});
+   const raster=document.createElement('canvas');raster.width=Math.ceil(viewport.width);raster.height=Math.ceil(viewport.height);
+   const rasterCtx=raster.getContext('2d',{alpha:false});await page.render({canvasContext:rasterCtx,viewport}).promise;
+   const marks=currentPlan.annotationsByPage[String(n)]||[],previousCtx=ctx;ctx=rasterCtx;
+   rasterCtx.save();rasterCtx.scale(raster.width/editorW,raster.height/editorH);marks.forEach(drawMark);rasterCtx.restore();ctx=previousCtx;
+   const jpg=await new Promise((resolve,reject)=>raster.toBlob(b=>b?resolve(b):reject(new Error('Could not rasterise PDF page '+n)),'image/jpeg',.94));
+   const image=await output.embedJpg(await jpg.arrayBuffer()),outPage=output.addPage([base.width,base.height]);
+   outPage.drawImage(image,{x:0,y:0,width:base.width,height:base.height});raster.width=1;raster.height=1;
+  }
+  const bytes=await output.save(),blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=(currentPlan.filename||'building-plan').replace(/\\.pdf$/i,'')+'-flattened-annotated.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  await putPlan(currentPlan);alert('Flattened annotated PDF exported. All '+pdfPageCount+' pages include their saved annotation overlays. The original uploaded PDF remains unchanged.');
+ }catch(e){alert('PDF export failed: '+e.message)}finally{btn.disabled=false;btn.textContent=originalText;redraw()}
+}
+$('exportFlattenedPdf').addEventListener('click',exportFlattenedPdf);
 $('exportPhoto').addEventListener('click',()=>{if(!sourceImage)return;const a=document.createElement('a');a.href=canvas.toDataURL('image/jpeg',.92);a.download=(currentPlan?.filename||currentPhoto?.filename||'fibre-photo').replace(/\.[^.]+$/,'')+(pdfDocument?'-page-'+pdfPageNumber:'')+'-annotated.jpg';a.click()});
 function bytesToBase64(bytes){let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary)}
 async function buildFullBackup(){const photos=await getAllPhotos(),plans=await getAllPlans(),packed=[],packedPlans=[];for(const p of photos){const bytes=new Uint8Array(await p.blob.arrayBuffer());const {blob,...meta}=p;packed.push({...meta,blobBase64:bytesToBase64(bytes)});}for(const p of plans){const bytes=new Uint8Array(await p.blob.arrayBuffer());const {blob,...meta}=p;packedPlans.push({...meta,blobBase64:bytesToBase64(bytes)});}return {format:'fibre-survey-full-backup',version:3,exportedAt:new Date().toISOString(),records,photos:packed,plans:packedPlans}}
