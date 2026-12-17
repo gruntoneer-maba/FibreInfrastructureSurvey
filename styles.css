@@ -79,3 +79,5 @@ footer{padding:23px 10px calc(10px + env(safe-area-inset-bottom,0px));color:#819
 @media(max-width:600px){.plan-row{align-items:flex-start;flex-direction:column}.plan-actions{justify-content:flex-start}}
 
 .pdf-page-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #dce6ef;border-radius:12px;background:#f5f8fb}.pdf-page-controls[hidden]{display:none}.pdf-page-controls label{flex:1;min-width:130px;margin:0}.pdf-page-controls span{padding:10px 4px;color:#526b82;font-size:12px;font-weight:700}
+
+.field-help{display:block;margin:1px 0 5px;color:#718397;font-size:11px;font-weight:450;line-height:1.45}.grid label:has(.field-help){align-self:start}.field-help::before{content:'ⓘ ';color:#2878b5;font-weight:800}
