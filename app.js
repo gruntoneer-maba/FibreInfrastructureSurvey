@@ -38,7 +38,7 @@ function addSelectExamples(){
   const title=document.createElement('b');const note=document.createElement('small');
   title.textContent='Selected example';note.textContent='Illustrative symbol · verify the actual component and markings onsite';
   copy.append(title,note);preview.append(icon,copy);select.insertAdjacentElement('afterend',preview);
-  const update=()=>{const option=select.options[select.selectedIndex];const label=option?.textContent||'Not selected';icon.textContent=exampleIcon(label);title.textContent=label.replace(/^\\s*[^\\p{L}\\p{N}]+\\s*/u,'')||'Not selected';};
+  const update=()=>{const option=select.options[select.selectedIndex];const label=option?.textContent||'Not selected';icon.textContent=exampleIcon(label);title.textContent=label.replace(/^\s*[^\p{L}\p{N}]+\s*/u,'')||'Not selected';};
   select.addEventListener('change',update);update();
  });
 }
