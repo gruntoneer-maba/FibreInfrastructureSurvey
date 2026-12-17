@@ -29,20 +29,42 @@ function exampleIcon(label){
  ];
  return (rules.find(([re])=>re.test(t))||[])[1]||'◇';
 }
+const referencePhotos={
+ lc:{src:'https://upload.wikimedia.org/wikipedia/commons/c/c0/LC-optical-fiber-connector-hdr-0a.jpg',credit:'LC connector · Adamantios · CC BY-SA 3.0',href:'https://commons.wikimedia.org/wiki/File:LC-optical-fiber-connector-hdr-0a.jpg'},
+ sc:{src:'https://upload.wikimedia.org/wikipedia/commons/e/e0/SC-optical-fiber-connector-hdr-0a.jpg',credit:'SC connector · Adamantios · CC BY-SA 3.0',href:'https://commons.wikimedia.org/wiki/File:SC-optical-fiber-connector-hdr-0a.jpg'},
+ fc:{src:'https://www.focc-fiber.com/uploads/12988/info/p202605281406303ffb6.webp?size=700x0',credit:'FC / LC connector comparison · FOCC',href:'https://www.focc-fiber.com/info/st-fiber-optic-connector-guide-103520107.html'},
+ st:{src:'https://www.focc-fiber.com/uploads/12988/info/p202605281406303ffb6.webp?size=700x0',credit:'ST / FC / LC connector comparison · FOCC',href:'https://www.focc-fiber.com/info/st-fiber-optic-connector-guide-103520107.html'},
+ mpo:{src:'https://media.licdn.com/dms/image/v2/D4E22AQEobRflqglMDQ/feedshare-shrink_800/B4EZn1tAs8GYAg-/0/1760763841847?e=2147483647&t=m14txmTUvgrmPPELoUGzAeBnWwXaUViPYdTmMymi5M0&v=beta',credit:'MPO / MTP connector example · connector comparison photo',href:'https://www.blackbox.com/insights/blackbox-explains/inner/detail/fiber-optic-cable/the-basics-of-fiber-optic-cables/fiber-optic-connectors'},
+ apc:{src:'https://upload.wikimedia.org/wikipedia/commons/d/de/FibreAPC.JPG',credit:'APC connector · Eric Magnan · CC BY-SA 3.0',href:'https://commons.wikimedia.org/wiki/File:FibreAPC.JPG'},
+ simplex:{src:'https://upload.wikimedia.org/wikipedia/commons/a/a0/LC_Simplex_-_3.JPG',credit:'LC simplex lead · Christophe.Finot · CC BY-SA 3.0',href:'https://commons.wikimedia.org/wiki/File:LC_Simplex_-_3.JPG'},
+ duplex:{src:'https://upload.wikimedia.org/wikipedia/commons/6/67/LC_Duplex_-_1.JPG',credit:'LC duplex lead · Christophe.Finot · CC BY-SA 3.0',href:'https://commons.wikimedia.org/wiki/File:LC_Duplex_-_1.JPG'},
+ fibre:{src:'https://www.omnitron-systems.com/images/Blog/Singlemode-vs-multimode-fiber.jpg',credit:'Single-mode vs multimode core comparison · Omnitron Systems',href:'https://www.omnitron-systems.com/blog/fiber-optic-cable-types-a-complete-guide-to-single-mode-and-multimode-fibers'}
+};
+function imageForSelect(select,label){
+ const value=String(select.value||'').toLowerCase(),text=String(label||'').toLowerCase(),name=(select.name||'').toLowerCase();
+ if(/polish/.test(name)||/apc|upc/.test(value+' '+text))return /apc/.test(value+' '+text)?referencePhotos.apc:referencePhotos.lc;
+ if(/fibre|grade/.test(name)||/single.mode|multi.?mode|os[12]|om[1-5]/.test(value+' '+text))return referencePhotos.fibre;
+ if(/simplex/.test(value+' '+text))return referencePhotos.simplex;
+ if(/duplex/.test(value+' '+text))return referencePhotos.duplex;
+ if(/connector/.test(name)||/lc|sc|st|fc|mpo|mtp|e2000|cs|sn|mdc|mu|din|d4|sma/.test(value+' '+text)){
+  if(/mpo|mtp/.test(value+' '+text))return referencePhotos.mpo;
+  if(/sc/.test(value+' '+text))return referencePhotos.sc;
+  if(/fc|st/.test(value+' '+text))return referencePhotos.fc;
+  return referencePhotos.lc;
+ }
+ return null;
+}
 function addSelectExamples(){
- document.querySelectorAll('select').forEach((select)=>{
+ document.querySelectorAll('select').forEach(select=>{
   if(select.dataset.exampleReady)return;select.dataset.exampleReady='1';
   const preview=document.createElement('div');preview.className='select-example';preview.setAttribute('aria-live','polite');
-  const icon=document.createElement('span');icon.className='select-example-icon';icon.setAttribute('aria-hidden','true');
-  const copy=document.createElement('span');copy.className='select-example-copy';
-  const title=document.createElement('b');const note=document.createElement('small');
-  title.textContent='Selected example';note.textContent='Illustrative symbol · verify the actual component and markings onsite';
-  copy.append(title,note);preview.append(icon,copy);select.insertAdjacentElement('afterend',preview);
-  const update=()=>{const option=select.options[select.selectedIndex];const label=option?.textContent||'Not selected';icon.textContent=exampleIcon(label);title.textContent=label.replace(/^\s*[^\p{L}\p{N}]+\s*/u,'')||'Not selected';};
-  select.addEventListener('change',update);update();
+  const img=document.createElement('img');img.className='select-example-photo';img.alt='Photographic reference example';img.loading='lazy';
+  const copy=document.createElement('span');copy.className='select-example-copy';const title=document.createElement('b'),note=document.createElement('small'),credit=document.createElement('a');
+  credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Photo source and licence';copy.append(title,note,credit);preview.append(img,copy);select.insertAdjacentElement('afterend',preview);
+  const update=()=>{const option=select.options[select.selectedIndex],label=option?.textContent||'Not selected',photo=imageForSelect(select,label);title.textContent=label.replace(/^\\s*[^\\p{L}\\p{N}]+\\s*/u,'')||'Not selected';img.hidden=!photo;credit.hidden=!photo;if(photo){img.src=photo.src;img.alt=photo.credit;credit.href=photo.href;credit.textContent=photo.credit;note.textContent='Photographic reference only. Confirm the installed part, markings and port specification onsite.'}else{img.removeAttribute('src');note.textContent='No photo reference assigned to this selection. Confirm the part from its markings and manufacturer documentation.';credit.removeAttribute('href');credit.textContent=''}};select.addEventListener('change',update);update();
  });
 }
-addSelectExamples();
+
 
 form.addEventListener('submit',e=>{e.preventDefault();const r=Object.fromEntries(new FormData(form));r.id=id();r.savedAt=new Date().toISOString();records.push(r);saveRecords();alert('Inspection saved on this device.')});
 function putPhoto(p){return new Promise((resolve,reject)=>{const q=tx('readwrite').put(p);q.onsuccess=()=>resolve();q.onerror=()=>reject(q.error)})}
