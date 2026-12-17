@@ -16,6 +16,34 @@ function render(){ $('count').textContent=records.length;$('faults').textContent
 function loadRecords(){try{records=JSON.parse(localStorage.getItem(recordKey)||'[]')}catch{records=[]}render()}
 function setView(name){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===name));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('selected',v.id===name));if(name==='photos'){refreshPhotos();refreshPlans()}}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+/* Visual examples: every dropdown gets a live pictogram for its selected option. */
+function exampleIcon(label){
+ const t=String(label||'').toLowerCase();
+ const rules=[
+  [/single.mode|os1|os2/,'🔵'],[/multi.?mode|om[1-5]/,'🟣'],[/lc|cs|sn|mdc|mu/,'🔹'],[/sc/,'🔷'],[/st/,'⭕'],[/fc|din|d4|sma/,'🔩'],[/mpo|mtp/,'▦'],[/e2000/,'🔒'],
+  [/apc/,'🟢'],[/upc/,'🔵'],[/fusion|splice/,'🔥'],[/mechanical/,'🔧'],[/patch panel/,'▤'],[/direct termination/,'🔌'],[/pre.terminated/,'🏭'],
+  [/core|fibre count/,'🧵'],[/good|pass|verified|complete|acceptable/,'✓'],[/damage|fail|fault|critical|severe|crushed/,'⚠️'],[/dirty|clean/,'🧼'],[/unknown|not confirmed|not assessed|not checked/,'❔'],
+  [/tray|basket|containment/,'▤'],[/conduit|duct|riser/,'➰'],[/armour/,'🛡️'],[/indoor|outdoor/,'🏢'],[/lszh|fire|cpr|ofnr|ofnp/,'🔥'],
+  [/simplex/,'〰️'],[/duplex/,'〰️〰️'],[/polarity|type [abc]/,'⇄'],[/cabinet/,'🗄️'],[/line|route|path/,'〰️'],[/arrow/,'➜'],[/rectangle/,'▭'],[/circle/,'◯'],[/freehand|pen/,'✎'],[/label|text/,'🏷️'],
+  [/850|1300|1310|1550|1625/,'📡'],[/otdr|optical/,'📈'],[/low|medium|high|priority/,'⚑'],[/replace|re.splice|install/,'🛠️'],[/none|not applicable/,'—'],[/other/,'＋']
+ ];
+ return (rules.find(([re])=>re.test(t))||[])[1]||'◇';
+}
+function addSelectExamples(){
+ document.querySelectorAll('select').forEach((select)=>{
+  if(select.dataset.exampleReady)return;select.dataset.exampleReady='1';
+  const preview=document.createElement('div');preview.className='select-example';preview.setAttribute('aria-live','polite');
+  const icon=document.createElement('span');icon.className='select-example-icon';icon.setAttribute('aria-hidden','true');
+  const copy=document.createElement('span');copy.className='select-example-copy';
+  const title=document.createElement('b');const note=document.createElement('small');
+  title.textContent='Selected example';note.textContent='Illustrative symbol · verify the actual component and markings onsite';
+  copy.append(title,note);preview.append(icon,copy);select.insertAdjacentElement('afterend',preview);
+  const update=()=>{const option=select.options[select.selectedIndex];const label=option?.textContent||'Not selected';icon.textContent=exampleIcon(label);title.textContent=label.replace(/^\\s*[^\\p{L}\\p{N}]+\\s*/u,'')||'Not selected';};
+  select.addEventListener('change',update);update();
+ });
+}
+addSelectExamples();
+
 form.addEventListener('submit',e=>{e.preventDefault();const r=Object.fromEntries(new FormData(form));r.id=id();r.savedAt=new Date().toISOString();records.push(r);saveRecords();alert('Inspection saved on this device.')});
 function putPhoto(p){return new Promise((resolve,reject)=>{const q=tx('readwrite').put(p);q.onsuccess=()=>resolve();q.onerror=()=>reject(q.error)})}
 function getAllPhotos(){return new Promise((resolve,reject)=>{const q=tx().getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error)})}
