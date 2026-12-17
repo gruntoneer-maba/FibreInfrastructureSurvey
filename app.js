@@ -142,7 +142,7 @@ $('exportFlattenedPdf').addEventListener('click',exportFlattenedPdf);
 $('exportPhoto').addEventListener('click',()=>{if(!sourceImage)return;const a=document.createElement('a');a.href=canvas.toDataURL('image/jpeg',.92);a.download=(currentPlan?.filename||currentPhoto?.filename||'fibre-photo').replace(/\.[^.]+$/,'')+(pdfDocument?'-page-'+pdfPageNumber:'')+'-annotated.jpg';a.click()});
 
 function safeFileName(name){return String(name||'download').replace(/[\\\\/:*?"<>|]+/g,'-')}
-async function saveBlobAs(blob,fileName){
+async async function saveBlobAs(blob,fileName){
  const bridge=window.AndroidDriveFolder,bytes=new Uint8Array(await blob.arrayBuffer());
  if(bridge&&typeof bridge.saveFile==='function'){
   const result=bridge.saveFile(safeFileName(fileName),blob.type||'application/octet-stream',bytesToBase64(bytes));
